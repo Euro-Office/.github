@@ -9,7 +9,7 @@ Thanks for wanting to contribute to Euro-Office. That's great!
 
 Euro-Office is open source and developed in public. We welcome contributions from anyone - individuals, companies, public organizations and non-profits - as long as you follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
-This file is the organization-wide default. The full contribution process - design rules, coding guidelines, the issue-first workflow, and the review and merge process - is documented in the [DocumentServer Contribution Guidelines][devprocess]. Individual repositories may add their own `CONTRIBUTING.md` with component-specific details.
+This file is the organization-wide default. The full contribution process - design rules, coding guidelines, and the issue-first workflow - is documented in the [DocumentServer Contribution Guidelines][devprocess]. Individual repositories may add their own `CONTRIBUTING.md` with component-specific details.
 
 ## Licensing and sign-off
 
@@ -28,6 +28,45 @@ Euro-Office is based on ONLYOFFICE, so many files carry upstream copyright heade
   SPDX-FileCopyrightText: 2026 Euro-Office contributors
   SPDX-License-Identifier: <the repository's license identifier>
   ```
+
+## Reviews and merging
+
+Human review time should go where it matters: community contributions, risky areas, and anyone who asks for it. Maintainers are the members of the [Euro-Office GitHub organization](https://github.com/orgs/Euro-Office/people).
+
+* Whoever merges is responsible for the change. "The AI approved it" is no excuse.
+* Humans decide: the AI review is input, a maintainer makes the call, except for [auto-merges](#auto-merge).
+* A human approval always means a human actually reviewed the change.
+* Risk counts, not size: three lines in file saving can matter more than a hundred in an admin view.
+* Anyone can ask for a human review, no reason needed.
+
+Every pull request needs approval from at least one maintainer, except the low-risk changes listed under [AI review only](#ai-review-only).
+
+### Always require a human review
+
+* Dependencies: new packages, manual runtime dependency changes
+* Licensing: legal text, upstream changes, differently licensed components
+* Security and privacy: authentication, JWT, new network calls, changed defaults
+* Document core: x2t converters, format readers and writers, co-editing
+* Build and release: CI workflows, build and release scripts
+* Governance: CODEOWNERS, branch protection, contribution and AI policies
+* Contributions from first-time or external contributors
+
+### AI review only
+
+Maintainers may merge their own pull request after reviewing it themselves, with only an AI review on top, if it touches nothing from the list above. Add the `ai-review-only` label so this stays visible.
+
+* Docs, typos and translation syncs, but not legal text, privacy notices or new string keys
+* Tests that add coverage, never skipping or deleting a failing test
+* Formatting with the configured linter, no logic change mixed in
+* Local dev tooling, but not CI workflows
+* Trivial fixes and UI bug fixes outside the document core, with a regression test
+* Refactors in code covered by existing tests
+* Small UI features behind a default-off setting
+* Clean backports of an already merged fix
+
+### Auto-merge
+
+Renovate and Dependabot updates, except major versions, merge automatically once CI passes. Renovate also waits until a release is 3 days old.
 
 ## AI-assisted contributions
 
