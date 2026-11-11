@@ -20,6 +20,11 @@
       "description": "webpack and its CLI and minifier plugin share peer ranges, so update them together",
       "groupName": "webpack",
       "matchPackageNames": ["webpack", "webpack-cli", "terser-webpack-plugin"]
+    },
+    {
+      "description": "Label major updates so renovate-approve-merge does not approve them",
+      "matchUpdateTypes": ["major"],
+      "addLabels": ["major-update"]
     }
   ],
   "customManagers": [
