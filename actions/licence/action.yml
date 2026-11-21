@@ -1,0 +1,148 @@
+# Enforces the ONLYOFFICE licence notices with licence-modification-tooling
+# (private, https://github.com/Euro-Office/licence-modification-tooling).
+#
+# mode: gate (pull requests and pushes of a component repository) runs the
+# header gates without --stamp. They fail on a changed upstream file without
+# our block, a broken upstream header, a removed 7(b)/7(e) clause (a pick that
+# brought back a file the licence PR removed), a changed licence file and a
+# new file without the SPDX pair, with one annotation per file. Pin and bases
+# come from the tooling's relicence.conf by repository name. Check out the
+# repository with full history first:
+#
+#   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+#     with:
+#       fetch-depth: 0
+#       persist-credentials: false
+#   - uses: Euro-Office/.github/actions/licence@main
+#     with:
+#       token: ${{ secrets.LICENCE_TOOLING_TOKEN }}
+#
+# mode: record (DocumentServer and DesktopEditors releases) clones the listed
+# submodules with full history, writes each one's MODIFICATIONS.txt for its
+# pinned commit (and the repository's own for ".", which needs fetch-depth: 0) and uploads them as the artifact "licence-records", for the
+# build jobs to put over the committed copies.
+#
+# Pull requests from forks get no secrets: there the gate is skipped with a
+# warning, and the run on the default branch after the merge checks the
+# result. Anywhere else a missing token fails.
+#
+# SPDX-FileCopyrightText: 2026 Euro-Office contributors
+# SPDX-License-Identifier: MIT
+
+name: Licence notices
+description: Check the ONLYOFFICE licence notices, or regenerate the modification records of a release.
+
+inputs:
+  token:
+    description: Token that can read Euro-Office/licence-modification-tooling.
+    required: true
+  mode:
+    description: gate or record.
+    default: gate
+  submodules:
+    description: "record: the submodules to write a record for, separated by spaces (their paths, which are their names in the tooling's configs/); . is the repository itself."
+    default: ""
+  tooling-ref:
+    description: Commit of licence-modification-tooling to run.
+    default: c956f42a1860f5fea075112015b087051cae6458
+
+runs:
+  using: composite
+  steps:
+    - name: Check the token
+      id: token
+      shell: bash
+      env:
+        HAS_TOKEN: ${{ inputs.token != '' }}
+        FORK: ${{ github.event.pull_request.head.repo.fork == true }}
+        MODE: ${{ inputs.mode }}
+      run: |
+        if [[ "$HAS_TOKEN" == true ]]; then
+          echo "skip=false" >>"$GITHUB_OUTPUT"
+        elif [[ "$MODE" == gate && "$FORK" == true ]]; then
+          echo "::warning::A pull request from a fork gets no token for licence-modification-tooling: the licence gate is skipped. It runs again on the default branch after the merge."
+          echo "skip=true" >>"$GITHUB_OUTPUT"
+        else
+          echo "::error::No token for licence-modification-tooling: set the secret LICENCE_TOOLING_TOKEN."
+          exit 1
+        fi
+
+    - name: Check out licence-modification-tooling
+      if: steps.token.outputs.skip == 'false'
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: Euro-Office/licence-modification-tooling
+        ref: ${{ inputs.tooling-ref }}
+        token: ${{ inputs.token }}
+        path: .licence-tooling
+        persist-credentials: false
+
+    - name: Run
+      if: steps.token.outputs.skip == 'false'
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        REPO: ${{ github.event.repository.name }}
+        SUBMODULES: ${{ inputs.submodules }}
+      run: |
+        set -euo pipefail
+        ws=$GITHUB_WORKSPACE
+        tool=$ws/.licence-tooling
+        # Python runs from the tooling directory, never from the checkout under test.
+        cd "$tool"
+        python3 -c 'import sys, tomllib; assert sys.version_info >= (3, 11)' ||
+          { echo "::error::The licence gate needs Python 3.11 or later."; exit 2; }
+        case "$MODE" in
+          gate)
+            [[ "$(git -C "$ws" rev-parse --is-shallow-repository)" == false ]] ||
+              { echo "::error::Check out with fetch-depth: 0: the gate reads the history and the upstream/* tags."; exit 2; }
+            line=$(awk -v r="$REPO" '$1 == r' relicence.conf)
+            [[ -n "$line" ]] || { echo "::error::$REPO is not in relicence.conf of licence-modification-tooling, so it has no pin and bases: add it there, or drop this workflow (server-private and other repositories outside the licence round)."; exit 2; }
+            read -r _ _ pin bases <<<"$line"
+            args=(--repo "$ws" --pin "$pin")
+            for b in $bases; do args+=(--base "$b"); done
+            status=0
+            python3 -m modrecord.headers "${args[@]}" --github || status=$?
+            if (( status )); then
+              {
+                echo "### Licence notices"
+                echo "The gate failed, see the annotations. Locally, from a licence-modification-tooling checkout:"
+                echo '```'
+                echo "python3 -m modrecord.headers --repo <checkout> ${args[*]:2} [--stamp]"
+                echo '```'
+              } >>"$GITHUB_STEP_SUMMARY"
+            fi
+            exit "$status"
+            ;;
+          record)
+            [[ -n "$SUBMODULES" ]] || { echo "::error::Set submodules for the record mode."; exit 2; }
+            for s in $SUBMODULES; do
+              if [[ "$s" == . ]]; then
+                name=$REPO dir=$ws
+              else
+                name=$s dir=$ws/$s
+                # A full clone: the record reads the whole history and the upstream/* tags.
+                git -C "$ws" submodule update --init -- "$s"
+              fi
+              [[ "$(git -C "$dir" rev-parse --is-shallow-repository)" == false ]] ||
+                { echo "::error::$s is a shallow clone: check out with fetch-depth: 0 and without submodules."; exit 2; }
+              [[ -f "configs/$name.conf" ]] || { echo "::error::No record config configs/$name.conf."; exit 2; }
+              python3 -m modrecord --repo "$dir" --config "configs/$name.conf" --ref HEAD -o "$dir/MODIFICATIONS.txt"
+              echo "$name: record written for $(git -C "$dir" rev-parse HEAD)"
+            done
+            ;;
+          *)
+            echo "::error::Unknown mode $MODE (gate or record)."
+            exit 2
+            ;;
+        esac
+
+    - name: Upload the records
+      if: inputs.mode == 'record'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: licence-records
+        path: |
+          MODIFICATIONS.txt
+          */MODIFICATIONS.txt
+        if-no-files-found: error
