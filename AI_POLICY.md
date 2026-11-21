@@ -62,7 +62,7 @@ AI agents may add a `Signed-off-by` tag (e.g. `git commit -s`) only when the con
 
 ### Licensing and Copyright Compliance
 
-Euro-Office is licensed under the [AGPLv3](https://www.gnu.org/licenses/agpl-3.0.en.html). Contributors must ensure AI-generated code contains no material from sources incompatible with that license, or with the license of any third-party component they are contributing to.
+Euro-Office is licensed under [AGPL-3.0-only](https://www.gnu.org/licenses/agpl-3.0.en.html) with additional terms, see each repository's `LICENSE`. Contributors must ensure AI-generated code contains no material from sources incompatible with that license, or with the license of any third-party component they are contributing to.
 
 The applicable test has three parts: the AI tool's terms must permit open-source use of its output; no third-party copyrighted material may be reproduced; and any included material must use a compatible open-source license. If generated code appears identical or suspiciously similar to code from an incompatible source, it must be removed or replaced with an original implementation. Ignorance of AI-generated provenance is not a defense.
 
