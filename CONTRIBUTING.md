@@ -13,7 +13,7 @@ This file is the organization-wide default. The full contribution process - desi
 
 ## Licensing and sign-off
 
-Euro-Office is licensed under the [AGPLv3][agpl]. Contributions must be compatible with it.
+Euro-Office is licensed under [AGPL-3.0-only][agpl] with additional terms, see each repository's `LICENSE`. Contributions must be compatible with it.
 
 Commits are required to be signed off. By adding a `Signed-off-by` trailer (`git commit -s`) you certify the [Developer Certificate of Origin][dco] - that you wrote the contribution or otherwise have the right to submit it under the project's license.
 
