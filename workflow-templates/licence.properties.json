@@ -1,0 +1,6 @@
+{
+    "name": "Licence notices",
+    "description": "Check the ONLYOFFICE licence notices with the header gates of licence-modification-tooling.",
+    "iconName": "octicon law",
+    "filePatterns": [".*"]
+}
