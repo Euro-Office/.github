@@ -1,12 +1,14 @@
 # Enforces the ONLYOFFICE licence notices with licence-modification-tooling
-# (private, https://github.com/Euro-Office/licence-modification-tooling).
+# (https://github.com/Euro-Office/licence-modification-tooling, public, so no
+# secret is needed; pinned at tooling-ref).
 #
 # mode: gate (pull requests and pushes of a component repository) runs the
 # header gates without --stamp. They fail on a changed upstream file without
 # our block, a broken upstream header, a removed 7(b)/7(e) clause (a pick that
 # brought back a file the licence PR removed), a changed licence file and a
-# new file without the SPDX pair, with one annotation per file. Pin and bases
-# come from the tooling's relicence.conf by repository name. Check out the
+# new file without the SPDX pair, with one annotation per file, and checks
+# that MODIFICATIONS.txt is the tooling's note. Pin and bases come from the
+# tooling's relicence.conf by repository name. Check out the
 # repository with full history first:
 #
 #   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -14,17 +16,14 @@
 #       fetch-depth: 0
 #       persist-credentials: false
 #   - uses: Euro-Office/.github/actions/licence@main
-#     with:
-#       token: ${{ secrets.LICENCE_TOOLING_TOKEN }}
 #
 # mode: record (DocumentServer and DesktopEditors releases) clones the listed
-# submodules with full history, writes each one's MODIFICATIONS.txt for its
-# pinned commit (and the repository's own for ".", which needs fetch-depth: 0) and uploads them as the artifact "licence-records", for the
-# build jobs to put over the committed copies.
-#
-# Pull requests from forks get no secrets: there the gate is skipped with a
-# warning, and the run on the default branch after the merge checks the
-# result. Anywhere else a missing token fails.
+# submodules with full history, writes each one's full MODIFICATIONS.txt for
+# its pinned commit (and the repository's own for ".", which needs
+# fetch-depth: 0) and uploads them as the artifact "licence-records". The
+# build jobs put them over the committed MODIFICATIONS.txt, which is only a
+# short note pointing to the git history, so the packages ship the full
+# records.
 #
 # SPDX-FileCopyrightText: 2026 Euro-Office contributors
 # SPDX-License-Identifier: MIT
@@ -33,9 +32,6 @@ name: Licence notices
 description: Check the ONLYOFFICE licence notices, or regenerate the modification records of a release.
 
 inputs:
-  token:
-    description: Token that can read Euro-Office/licence-modification-tooling.
-    required: true
   mode:
     description: gate or record.
     default: gate
@@ -44,41 +40,20 @@ inputs:
     default: ""
   tooling-ref:
     description: Commit of licence-modification-tooling to run.
-    default: c956f42a1860f5fea075112015b087051cae6458
+    default: 9e0c9ee6c8b91abecd86ff74a3230f6eb0a05290
 
 runs:
   using: composite
   steps:
-    - name: Check the token
-      id: token
-      shell: bash
-      env:
-        HAS_TOKEN: ${{ inputs.token != '' }}
-        FORK: ${{ github.event.pull_request.head.repo.fork == true }}
-        MODE: ${{ inputs.mode }}
-      run: |
-        if [[ "$HAS_TOKEN" == true ]]; then
-          echo "skip=false" >>"$GITHUB_OUTPUT"
-        elif [[ "$MODE" == gate && "$FORK" == true ]]; then
-          echo "::warning::A pull request from a fork gets no token for licence-modification-tooling: the licence gate is skipped. It runs again on the default branch after the merge."
-          echo "skip=true" >>"$GITHUB_OUTPUT"
-        else
-          echo "::error::No token for licence-modification-tooling: set the secret LICENCE_TOOLING_TOKEN."
-          exit 1
-        fi
-
     - name: Check out licence-modification-tooling
-      if: steps.token.outputs.skip == 'false'
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: Euro-Office/licence-modification-tooling
         ref: ${{ inputs.tooling-ref }}
-        token: ${{ inputs.token }}
         path: .licence-tooling
         persist-credentials: false
 
     - name: Run
-      if: steps.token.outputs.skip == 'false'
       shell: bash
       env:
         MODE: ${{ inputs.mode }}
@@ -103,12 +78,19 @@ runs:
             for b in $bases; do args+=(--base "$b"); done
             status=0
             python3 -m modrecord.headers "${args[@]}" --github || status=$?
+            # The committed MODIFICATIONS.txt is the short note; releases ship the full record.
+            if [[ ! -f "$ws/MODIFICATIONS.txt" ]] ||
+              ! python3 -m modrecord --repo "$ws" --config "configs/$REPO.conf" --note --check "$ws/MODIFICATIONS.txt"; then
+              echo "::error file=MODIFICATIONS.txt::MODIFICATIONS.txt is not the note. Write it with: python3 -m modrecord --repo <checkout> --config configs/$REPO.conf --note -o <checkout>/MODIFICATIONS.txt"
+              status=1
+            fi
             if (( status )); then
               {
                 echo "### Licence notices"
                 echo "The gate failed, see the annotations. Locally, from a licence-modification-tooling checkout:"
                 echo '```'
                 echo "python3 -m modrecord.headers --repo <checkout> ${args[*]:2} [--stamp]"
+                echo "python3 -m modrecord --repo <checkout> --config configs/$REPO.conf --note -o <checkout>/MODIFICATIONS.txt"
                 echo '```'
               } >>"$GITHUB_STEP_SUMMARY"
             fi
@@ -128,6 +110,9 @@ runs:
                 { echo "::error::$s is a shallow clone: check out with fetch-depth: 0 and without submodules."; exit 2; }
               [[ -f "configs/$name.conf" ]] || { echo "::error::No record config configs/$name.conf."; exit 2; }
               python3 -m modrecord --repo "$dir" --config "configs/$name.conf" --ref HEAD -o "$dir/MODIFICATIONS.txt"
+              # A release must ship the full record, never the committed note.
+              ! grep -q '^git history: ' "$dir/MODIFICATIONS.txt" ||
+                { echo "::error::$name: MODIFICATIONS.txt is still the note, not the full record."; exit 1; }
               echo "$name: record written for $(git -C "$dir" rev-parse HEAD)"
             done
             ;;
