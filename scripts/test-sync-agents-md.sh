@@ -18,7 +18,8 @@ added=$(render --add <<< "$plain")
 # Synced file is stable and keeps surrounding content
 [[ "$(render <<< "$added")" == "$added" ]] || fail "second sync changed the file"
 around="$added"$'\n\n## Local\n\nKeep me.'
-stale=${around/Label every issue/Stale rule}
+stale=${around/Produce focused, scoped pull requests/Stale rule}
+[[ "$stale" != "$around" ]] || fail "stale fixture does not change the block"
 [[ "$(render <<< "$stale")" == "$around" ]] || fail "stale block not replaced or local content lost"
 [[ $(count 'euro-office-policy:start' "$(render --add <<< "$around")") == 1 ]] || fail "--add duplicated an existing block"
 
