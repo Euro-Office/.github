@@ -1,6 +1,6 @@
 <!--
   - SPDX-FileCopyrightText: 2026 Euro-Office contributors
-  - SPDX-License-Identifier: AGPL
+  - SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 # Contributing to Euro-Office
@@ -16,6 +16,18 @@ This file is the organization-wide default. The full contribution process - desi
 Euro-Office is licensed under the [AGPLv3][agpl]. Contributions must be compatible with it.
 
 Commits are required to be signed off. By adding a `Signed-off-by` trailer (`git commit -s`) you certify the [Developer Certificate of Origin][dco] - that you wrote the contribution or otherwise have the right to submit it under the project's license.
+
+### License headers
+
+Euro-Office is based on ONLYOFFICE, so many files carry upstream copyright headers.
+
+* **Existing, copied or derived files:** keep upstream attribution, dates, licenses, additional terms and modification notices as they are. Do not replace or rewrite upstream notices, and do not bump years just because you touched a file.
+* **New files:** add our notice as SPDX headers, for example:
+
+  ```
+  SPDX-FileCopyrightText: 2026 Euro-Office contributors
+  SPDX-License-Identifier: AGPL-3.0-only
+  ```
 
 ## AI-assisted contributions
 
