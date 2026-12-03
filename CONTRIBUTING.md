@@ -9,7 +9,7 @@ Thanks for wanting to contribute to Euro-Office. That's great!
 
 Euro-Office is open source and developed in public. We welcome contributions from anyone - individuals, companies, public organizations and non-profits - as long as you follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
-This file is the organization-wide default. The full contribution process - design rules, coding guidelines, the issue-first workflow, and the review and merge process - is documented in the [DocumentServer Contribution Guidelines][devprocess]. Individual repositories may add their own `CONTRIBUTING.md` with component-specific details.
+This file is the organization-wide default. The full contribution process - design rules, coding guidelines and the issue-first workflow - is documented in the [DocumentServer Contribution Guidelines][devprocess]. Triage, review and merge rules are in [MAINTAINING.md](MAINTAINING.md). Individual repositories may add their own `CONTRIBUTING.md` with component-specific details.
 
 ## Licensing and sign-off
 
@@ -32,6 +32,25 @@ Euro-Office allows contributions made with the help of AI tools. You are the aut
 * **Licensing:** Ensure AI-generated code contains no material incompatible with the license of the repository you are contributing to.
 
 For the full policy including autonomous agent rules, security reports, and beginner issues, read the [AI Contribution Policy][aipolicy].
+
+## Pull request requirements
+
+Reviewers check these first. A PR that misses one stays in draft or gets sent back before a detailed review.
+
+* **Linked issue** for anything beyond a small fix (`Fixes #123`). Larger changes are discussed in the issue before coding.
+* **Focused:** one change per PR, no unrelated edits or drive-by refactors. Split big changes into steps.
+* **Description:** the problem or cause in 1-2 sentences, what changed, how it was tested. Keep it to about one screen and up to date with the latest state.
+* **Proof it works:** say how you ran it. Frontend changes include before and after screenshots, or a short recording for interactions.
+* **Tests:** a regression test for every bug fix, a test for every feature. Untestable changes (CI config, docs) say why.
+* **CI green**, or each failure explained as unrelated.
+* **Hygiene:** conventional commit messages, every commit signed off, licence headers on new files, AI disclosure and `Assisted-by` trailers where AI helped.
+* **Ready for review** only when all of the above hold. Use draft PRs until then.
+
+The [pull request template](.github/pull_request_template.md) walks you through it.
+
+## Triage and review
+
+How we triage issues and review pull requests, with or without agents: [MAINTAINING.md](MAINTAINING.md).
 
 [devprocess]: https://github.com/Euro-Office/DocumentServer/blob/main/CONTRIBUTING.md
 [agpl]: https://www.gnu.org/licenses/agpl-3.0.en.html
