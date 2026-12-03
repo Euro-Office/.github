@@ -17,7 +17,7 @@
 #       persist-credentials: false
 #   - uses: Euro-Office/.github/actions/licence@main
 #
-# mode: record (DocumentServer and DesktopEditors releases) clones the listed
+# mode: record (every DocumentServer and DesktopEditors build) clones the listed
 # submodules with full history, writes each one's full MODIFICATIONS.txt for
 # its pinned commit (and the repository's own for ".", which needs
 # fetch-depth: 0) and uploads them as the artifact "licence-records". The
@@ -29,7 +29,7 @@
 # SPDX-License-Identifier: MIT
 
 name: Licence notices
-description: Check the ONLYOFFICE licence notices, or regenerate the modification records of a release.
+description: Check the ONLYOFFICE licence notices, or regenerate the modification records of a build.
 
 inputs:
   mode:
@@ -78,7 +78,7 @@ runs:
             for b in $bases; do args+=(--base "$b"); done
             status=0
             python3 -m modrecord.headers "${args[@]}" --github || status=$?
-            # The committed MODIFICATIONS.txt is the short note; releases ship the full record.
+            # The committed MODIFICATIONS.txt is the short note; builds ship the full record.
             if [[ ! -f "$ws/MODIFICATIONS.txt" ]] ||
               ! python3 -m modrecord --repo "$ws" --config "configs/$REPO.conf" --note --check "$ws/MODIFICATIONS.txt"; then
               echo "::error file=MODIFICATIONS.txt::MODIFICATIONS.txt is not the note. Write it with: python3 -m modrecord --repo <checkout> --config configs/$REPO.conf --note -o <checkout>/MODIFICATIONS.txt"
@@ -110,7 +110,7 @@ runs:
                 { echo "::error::$s is a shallow clone: check out with fetch-depth: 0 and without submodules."; exit 2; }
               [[ -f "configs/$name.conf" ]] || { echo "::error::No record config configs/$name.conf."; exit 2; }
               python3 -m modrecord --repo "$dir" --config "configs/$name.conf" --ref HEAD -o "$dir/MODIFICATIONS.txt"
-              # A release must ship the full record, never the committed note.
+              # A build must ship the full record, never the committed note.
               ! grep -q '^git history: ' "$dir/MODIFICATIONS.txt" ||
                 { echo "::error::$name: MODIFICATIONS.txt is still the note, not the full record."; exit 1; }
               echo "$name: record written for $(git -C "$dir" rev-parse HEAD)"
