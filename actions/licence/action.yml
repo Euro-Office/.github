@@ -40,7 +40,7 @@ inputs:
     default: ""
   tooling-ref:
     description: Commit of licence-modification-tooling to run.
-    default: 624f487e8852ed7b0a218709b5309cf5993225fd
+    default: 21b5fbf5515f7a403f194d885a88d53e647a0f1d
 
 runs:
   using: composite
