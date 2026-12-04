@@ -3,8 +3,6 @@ SPDX-FileCopyrightText: 2026 Euro-Office contributors
 SPDX-License-Identifier: AGPL-3.0-only
 -->
 
-[![License](https://img.shields.io/badge/License-AGPL--3.0--only%20with%20additional%20terms-green.svg?style=flat)](https://www.gnu.org/licenses/agpl-3.0.en.html)
-
 # Euro-Office
 
 **Your sovereign office**
@@ -160,4 +158,4 @@ If you are new to open source, these resources are useful:
 * Can I buy support or a subscription for Euro-Office?
 	* Not at the moment, but in the future some of the contributing companies might offer support subscriptions
 * Is Euro-Office just for Europeans? Isn't open source without borders?
-    * Open Source is an international movement, and we are definitely open to contributions by anyone, anywhere! All code will be judged on its merits, not on its origin, and receive equal review. And, of course, anyone is welcome to use Euro-Office in line with [the AGPL-3.0-only license](https://en.wikipedia.org/wiki/GNU_Affero_General_Public_License) and its additional terms, see each repository's `LICENSE`!
+    * Open Source is an international movement, and we are definitely open to contributions by anyone, anywhere! All code will be judged on its merits, not on its origin, and receive equal review. And, of course, anyone is welcome to use Euro-Office in line with the license of each repository, see its `LICENSE` file!
