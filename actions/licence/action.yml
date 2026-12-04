@@ -40,7 +40,7 @@ inputs:
     default: ""
   tooling-ref:
     description: Commit of licence-modification-tooling to run.
-    default: c6570ef66ffbbd03e4bfcc17b23c8801cc7fd2f2
+    default: 761b8b94e2ba76a1e39b3550c50ac691073e8ce6
 
 runs:
   using: composite
@@ -76,6 +76,8 @@ runs:
             read -r _ _ pin bases <<<"$line"
             args=(--repo "$ws" --pin "$pin")
             for b in $bases; do args+=(--base "$b"); done
+            # Files outside the pin that keep an older upstream header (headers.keepHeader)
+            [[ ! -f "configs/$REPO.conf" ]] || args+=(--config "configs/$REPO.conf")
             status=0
             python3 -m modrecord.headers "${args[@]}" --github || status=$?
             # The committed MODIFICATIONS.txt is the short note; builds ship the full record.
