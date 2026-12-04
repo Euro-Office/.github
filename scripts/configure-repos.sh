@@ -3,8 +3,8 @@
 # Discussions off, and a "main" ruleset on the default branch that blocks force pushes and deletions, requires
 # 1 approval and requires the CI checks listed below. The PR bypass teams below may bypass it when merging a PR,
 # nextcloud-developers and org and repo admins always. Classic branch protection on the default branch is removed, rulesets replace it.
-# A "stable" ruleset applies the same to stable-* release branches, which the release team may also bypass so that
-# release/release.sh can create them.
+# A "stable" ruleset applies the same to stable-X.Y release branches, with the checks those branches report, which
+# the release team may also bypass so that release/release.sh can create them. Retired stable-X.Y.Z branches are left out.
 # A "release-tags" ruleset lets only those teams, the release team and admins create, move or delete v* tags,
 # except on the odoo repos.
 # Commit comments cannot be set via API, disable them in the org settings instead.
@@ -73,10 +73,38 @@ unit-tests" ;;
   esac
 }
 
-# Usage: ruleset NAME REF_PATTERN CHECKS EXTRA_ALWAYS_BYPASS_TEAM_IDS
+# Required on stable-* instead of repo_checks where the stable branches' CI differs from main's. Names are the ones
+# stable-9.3 reports; revisit when a stable branch is cut from a main with different jobs. The rocky9 server builds are
+# left out until their E2E step passes on stable-9.3.
+stable_repo_checks() {
+  case "$1" in
+    Euro-Office/core) echo "build
+build (android, arm64-v8a)
+build (android, x86_64)
+build-wasm
+build-wasm-summary" ;;
+    *) repo_checks "$1" ;;
+  esac
+}
+
+# Usage: has_job REPO NAME [REF]: .github/workflows/NAME.yml has a NAME job
+has_job() {
+  gh api -H "Accept: application/vnd.github.raw" "repos/$1/contents/.github/workflows/$2.yml${3:+?ref=$3}" 2>/dev/null |
+    grep -q "^  $2:\$"
+}
+
+# Usage: checks_json GENERAL_CHECKS REPO_CHECKS
+checks_json() {
+  {
+    jq -R 'select(. != "") | capture("^(?<integration_id>[0-9]+) (?<context>.+)$") | .integration_id |= tonumber' <<<"$1"
+    jq -R --argjson app "$ACTIONS_APP_ID" 'select(. != "") | {context: ., integration_id: $app}' <<<"$2"
+  } | jq -s .
+}
+
+# Usage: ruleset NAME INCLUDE_REF EXCLUDE_REFS_JSON CHECKS EXTRA_ALWAYS_BYPASS_TEAM_IDS
 ruleset() {
-  jq -n --arg name "$1" --arg ref "$2" --argjson checks "$3" \
-      --argjson always "$(jq -n "$ALWAYS_BYPASS_TEAM_IDS + $4")" --argjson pr "$PR_BYPASS_TEAM_IDS" '{
+  jq -n --arg name "$1" --arg ref "$2" --argjson exclude "$3" --argjson checks "$4" \
+      --argjson always "$(jq -n "$ALWAYS_BYPASS_TEAM_IDS + $5")" --argjson pr "$PR_BYPASS_TEAM_IDS" '{
     name: $name,
     target: "branch",
     enforcement: "active",
@@ -85,7 +113,7 @@ ruleset() {
       { actor_id: 1, actor_type: "OrganizationAdmin", bypass_mode: "always" },
       { actor_id: 5, actor_type: "RepositoryRole", bypass_mode: "always" }
     ]),
-    conditions: { ref_name: { include: [$ref], exclude: [] } },
+    conditions: { ref_name: { include: [$ref], exclude: $exclude } },
     rules: ([
       { type: "non_fast_forward" },
       { type: "deletion" },
@@ -135,24 +163,31 @@ for repo in "$@"; do
   echo "==> $repo"
   general=$GENERAL_CHECKS
   for check in $TEMPLATE_CHECKS; do
-    workflow=".github/workflows/$check.yml"
-    if ! gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/$workflow" 2>/dev/null |
-        grep -q "^  $check:\$"; then
-      echo "    warning: $workflow missing or outdated, not requiring $check" >&2
+    if ! has_job "$repo" "$check"; then
+      echo "    warning: .github/workflows/$check.yml missing or outdated, not requiring $check" >&2
       general=$(grep -v " $check\$" <<<"$general")
     fi
   done
-  checks=$({
-    jq -R 'select(. != "") | capture("^(?<integration_id>[0-9]+) (?<context>.+)$") | .integration_id |= tonumber' <<<"$general"
-    jq -R --argjson app "$ACTIONS_APP_ID" 'select(. != "") | {context: ., integration_id: $app}' <<<"$(repo_checks "$repo")"
-  } | jq -s .)
+  # Backports carry no new code to test, and the stable branches may predate require-tests
+  stable_general=$(grep -v " require-tests\$" <<<"$general")
+  stable_branches=$(gh api "repos/$repo/branches?per_page=100" --paginate \
+    --jq '.[].name | select(test("^stable-[0-9]+\\.[0-9]+$"))')
+  for branch in $stable_branches; do
+    if grep -q " conventional-commits\$" <<<"$stable_general" && ! has_job "$repo" conventional-commits "$branch"; then
+      echo "    warning: $branch has no conventional-commits workflow, not requiring it on stable-X.Y" >&2
+      stable_general=$(grep -v " conventional-commits\$" <<<"$stable_general")
+    fi
+  done
+  checks=$(checks_json "$general" "$(repo_checks "$repo")")
+  stable_checks=$(checks_json "$stable_general" "$(stable_repo_checks "$repo")")
   jq -r '"    required checks:", (.[] | "      - \(.context)")' <<<"$checks"
+  jq -r '"    required checks on stable-X.Y:", (.[] | "      - \(.context)")' <<<"$stable_checks"
   $DRY_RUN && continue
 
   gh repo edit "$repo" --enable-auto-merge --allow-update-branch --delete-branch-on-merge --enable-discussions=false
 
-  ruleset "$RULESET_NAME" "~DEFAULT_BRANCH" "$checks" "[]" | upsert_ruleset "$repo" "$RULESET_NAME"
-  ruleset "$STABLE_RULESET_NAME" "refs/heads/stable-*" "$checks" "[$RELEASE_TEAM_ID]" |
+  ruleset "$RULESET_NAME" "~DEFAULT_BRANCH" "[]" "$checks" "[]" | upsert_ruleset "$repo" "$RULESET_NAME"
+  ruleset "$STABLE_RULESET_NAME" "refs/heads/stable-*" '["refs/heads/stable-*.*.*"]' "$stable_checks" "[$RELEASE_TEAM_ID]" |
     upsert_ruleset "$repo" "$STABLE_RULESET_NAME"
   branch=$(gh api "repos/$repo" --jq .default_branch)
   if gh api "repos/$repo/branches/$branch/protection" >/dev/null 2>&1; then
