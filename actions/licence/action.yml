@@ -17,6 +17,12 @@
 #       persist-credentials: false
 #   - uses: Euro-Office/.github/actions/licence@main
 #
+# mode: stamp (the /stamp command, see workflow-templates/command-stamp.yml)
+# runs the same header gates with --stamp, which writes the missing notices
+# into the working tree, and rewrites the MODIFICATIONS.txt note. What --stamp
+# can't fix sets the output partial to 1, the gate still reports it. Same checkout as the gate;
+# committing is up to the caller.
+#
 # mode: record (every DocumentServer and DesktopEditors build) clones the listed
 # submodules with full history, writes each one's full MODIFICATIONS.txt for
 # its pinned commit (and the repository's own for ".", which needs
@@ -33,7 +39,7 @@ description: Check the ONLYOFFICE licence notices, or regenerate the modificatio
 
 inputs:
   mode:
-    description: gate or record.
+    description: gate, stamp or record.
     default: gate
   submodules:
     description: "record: the submodules to write a record for, separated by spaces (their paths, which are their names in the tooling's configs/); . is the repository itself."
@@ -41,6 +47,11 @@ inputs:
   tooling-ref:
     description: Commit of licence-modification-tooling to run.
     default: 3bff989e7595ec387f66060adc1f7bc7a1727105
+
+outputs:
+  partial:
+    description: "stamp: 1 if some notices need a person (the gate still fails), else 0."
+    value: ${{ steps.run.outputs.partial }}
 
 runs:
   using: composite
@@ -54,6 +65,7 @@ runs:
         persist-credentials: false
 
     - name: Run
+      id: run
       shell: bash
       env:
         MODE: ${{ inputs.mode }}
@@ -68,7 +80,7 @@ runs:
         python3 -c 'import sys, tomllib; assert sys.version_info >= (3, 11)' ||
           { echo "::error::The licence gate needs Python 3.11 or later."; exit 2; }
         case "$MODE" in
-          gate)
+          gate|stamp)
             [[ "$(git -C "$ws" rev-parse --is-shallow-repository)" == false ]] ||
               { echo "::error::Check out with fetch-depth: 0: the gate reads the history and the upstream/* tags."; exit 2; }
             line=$(awk -v r="$REPO" '$1 == r' relicence.conf)
@@ -78,6 +90,14 @@ runs:
             for b in $bases; do args+=(--base "$b"); done
             # Files outside the pin that keep an older upstream header (headers.keepHeader)
             [[ ! -f "configs/$REPO.conf" ]] || args+=(--config "configs/$REPO.conf")
+            if [[ "$MODE" == stamp ]]; then
+              # Exit 1: what --stamp can't fix stays for the gate to report; keep what it wrote.
+              status=0
+              python3 -m modrecord.headers "${args[@]}" --stamp || status=$?
+              (( status != 2 )) || exit 2
+              echo "partial=$(( status == 1 ))" >>"$GITHUB_OUTPUT"
+              exec python3 -m modrecord --repo "$ws" --config "configs/$REPO.conf" --note -o "$ws/MODIFICATIONS.txt"
+            fi
             status=0
             python3 -m modrecord.headers "${args[@]}" --github || status=$?
             # The committed MODIFICATIONS.txt is the short note; builds ship the full record.
@@ -89,7 +109,7 @@ runs:
             if (( status )); then
               {
                 echo "### Licence notices"
-                echo "The gate failed, see the annotations. Locally, from a licence-modification-tooling checkout:"
+                echo "The gate failed, see the annotations. Comment \`/stamp\` on the pull request to add the missing notices, or run locally from a licence-modification-tooling checkout:"
                 echo '```'
                 echo "python3 -m modrecord.headers --repo <checkout> ${args[*]:2} [--stamp]"
                 echo "python3 -m modrecord --repo <checkout> --config configs/$REPO.conf --note -o <checkout>/MODIFICATIONS.txt"
@@ -119,7 +139,7 @@ runs:
             done
             ;;
           *)
-            echo "::error::Unknown mode $MODE (gate or record)."
+            echo "::error::Unknown mode $MODE (gate, stamp or record)."
             exit 2
             ;;
         esac
