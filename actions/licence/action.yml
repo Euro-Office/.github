@@ -1,6 +1,6 @@
 # Enforces the ONLYOFFICE licence notices with licence-modification-tooling
 # (https://github.com/Euro-Office/licence-modification-tooling, public, so no
-# secret is needed; pinned at tooling-ref).
+# secret is needed; runs its main branch unless tooling-ref pins a commit).
 #
 # mode: gate (pull requests and pushes of a component repository) runs the
 # header gates without --stamp. They fail on a changed upstream file without
@@ -39,8 +39,8 @@ inputs:
     description: "record: the submodules to write a record for, separated by spaces (their paths, which are their names in the tooling's configs/); . is the repository itself."
     default: ""
   tooling-ref:
-    description: Commit of licence-modification-tooling to run.
-    default: 3bff989e7595ec387f66060adc1f7bc7a1727105
+    description: Branch, tag or commit of licence-modification-tooling to run.
+    default: main
 
 runs:
   using: composite
