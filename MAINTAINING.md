@@ -46,9 +46,22 @@ Work through it in order and stop at the first outcome that applies.
 | Ask for info (`needs info`) | The exact missing items | Person posts the draft |
 | Close: completed | Merged PR link and the fix on main | Person |
 | Close: duplicate | Link to the original issue | Person |
-| Close: not planned | One-sentence reason | Person, maintainer for feature requests |
+| Close: not planned | One-sentence reason | Person. Feature requests: the owning area team, or the project lead for `roadmap` ones |
 | Close: stale `needs info` | No reply for 30 days after the request | Person |
 | Add to board | Label `roadmap`, `epic`, `high`, `regression` or `security` | Person |
+
+### Feature requests
+
+Triage them like any issue (7 days), then:
+
+1. **One issue per feature.** Close duplicates and link the original, copy new use cases over
+2. **Label** `enhancement` and the area. Ask for the use case if it's missing: what the person is trying to do, not only the button they want
+3. **Decide.** The owning area team accepts or declines small requests. Big, cross-area or product-shaping ones get `roadmap` and the project lead decides
+4. **Accepted but not planned soon:** stays open with `enhancement`, plus `help wanted` or `good first issue` when a contributor could take it. Ask people to vote with a 👍 reaction instead of "+1" comments
+5. **Declined:** close as `not planned` with the reason, e.g. out of scope or better solved by an integration
+6. **Big features:** once accepted, an `epic` with sub-issues. Design is agreed in the issue before anyone opens a PR
+
+Open feature requests are reviewed per release: the area teams go through the most-voted `enhancement` issues and decide roadmap, help wanted, or close.
 
 ### Reply templates
 
@@ -58,6 +71,7 @@ Adapt them, don't paste them verbatim.
 - **Fixed:** "This was fixed in [PR link] and ships with [version]. Please reopen if you still see it after updating."
 - **Duplicate:** "Thanks, this is tracked in [issue link], so let's continue there. I copied your [detail] over."
 - **Not planned:** "[Reason in one sentence]. Closing for now, but feel free to comment if we missed something."
+- **Feature request kept open:** "Thanks for the idea. It is not planned yet, we review feature requests when planning each release. A 👍 on the issue helps us see how many people need it."
 
 ## 3. Pull request review
 
