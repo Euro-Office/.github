@@ -6,9 +6,10 @@
 # Checks the ONLYOFFICE licence notices (upstream headers, our block on
 # upstream files we changed, the SPDX pair on new files, the licence files)
 # with the header gates of licence-modification-tooling, on pull requests to
-# and pushes of the default branch only (older stable branches predate the
-# notices), forks included. Only for the component repositories listed in its
-# relicence.conf.
+# and pushes of the default branch and stable-X.Y, forks included. Branches
+# still on plain AGPL-3.0 (stable-9.3) get a backport check instead, which
+# keeps upstream code and headers under the new terms out. Only for the
+# component repositories listed in its relicence.conf.
 # Details:
 # https://github.com/Euro-Office/.github/blob/main/actions/licence/action.yml
 #
@@ -19,9 +20,9 @@ name: Licence notices
 
 on:
   pull_request:
-    branches: [$default-branch]
+    branches: [$default-branch, 'stable-*']
   push:
-    branches: [$default-branch]
+    branches: [$default-branch, 'stable-*']
 
 permissions:
   contents: read

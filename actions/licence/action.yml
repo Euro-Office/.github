@@ -2,7 +2,12 @@
 # (https://github.com/Euro-Office/licence-modification-tooling, public, so no
 # secret is needed; pinned at tooling-ref).
 #
-# mode: gate (pull requests and pushes of a component repository) runs the
+# mode: gate (pull requests and pushes of a component repository) runs
+# old-terms.sh instead when the base's root LICENSE has no ONLYOFFICE
+# additional terms (stable-9.3 and older stay plain AGPL-3.0): it fails on
+# upstream commits from after the licence change, new-terms headers, licence
+# files and submodule pins, so only our own fixes and older upstream code are
+# backported. Otherwise it runs the
 # header gates without --stamp. They fail on a changed upstream file without
 # our block, a broken upstream header, a removed 7(b)/7(e) clause (a pick that
 # brought back a file the licence PR removed), a changed licence file and a
@@ -58,6 +63,7 @@ runs:
       env:
         MODE: ${{ inputs.mode }}
         REPO: ${{ github.event.repository.name }}
+        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         SUBMODULES: ${{ inputs.submodules }}
       run: |
         set -euo pipefail
@@ -74,6 +80,11 @@ runs:
             line=$(awk -v r="$REPO" '$1 == r' relicence.conf)
             [[ -n "$line" ]] || { echo "::error::$REPO is not in relicence.conf of licence-modification-tooling, so it has no pin and bases: add it there, or drop this workflow (server-private and other repositories outside the licence round)."; exit 2; }
             read -r _ _ pin bases <<<"$line"
+            # A new branch, or a force-push whose old head is gone
+            git -C "$ws" rev-parse --verify --quiet "${BASE:-none}^{commit}" >/dev/null || BASE=HEAD^
+            if ! git -C "$ws" grep -q 'Pursuant to Section 7 of the License' "$BASE" -- ':(glob)LICENSE*'; then
+              exec bash "${GITHUB_ACTION_PATH:?}/old-terms.sh" "$ws" "$BASE" HEAD
+            fi
             args=(--repo "$ws" --pin "$pin")
             for b in $bases; do args+=(--base "$b"); done
             # Files outside the pin that keep an older upstream header (headers.keepHeader)
