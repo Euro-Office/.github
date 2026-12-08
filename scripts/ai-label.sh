@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Labels open issues and PRs that have no label yet, and can draft a first triage reply.
 # Everything asks a small model, except dependency update PRs.
-# Model: GitHub Models inside GitHub Actions, Claude Haiku locally (claude CLI without tools).
+# Model: Claude Haiku locally (claude CLI without tools), GitHub Models when GITHUB_ACTIONS is set.
+# Run by hand while triaging, nothing runs it automatically.
 # Usage: ./ai-label.sh [--prs | --issues] [--repo OWNER/REPO | --item OWNER/REPO#N] [--limit N]
 #                      [--dry-run] [--triage [--post]]
 #   --prs, --issues  Only pull requests or only issues (default: both)
 #   --repo           Only this repo (default: every repo in the org)
-#   --item           Only this issue or PR, used by the workflow template
+#   --item           Only this issue or PR
 #   --limit          Process at most N items
 #   --dry-run        Print proposed labels without applying them
 #   --triage         Issues only, local only: draft a first reply, possible duplicates, missing info
