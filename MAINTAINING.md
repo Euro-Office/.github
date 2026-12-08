@@ -23,7 +23,7 @@ Sections 1 to 4 apply to any repository. Section 5 lists the Euro-Office specifi
 
 ### Goal
 
-Every new issue, enhancements included, is triaged within 14 days of being opened and ends up in one clear state: actionable (labelled, ready to pick up), waiting on the reporter, or closed with a reason.
+Every new issue, enhancements included, is triaged within 7 days of being opened and ends up in one clear state: actionable (labelled, ready to pick up), waiting on the reporter, or closed with a reason.
 
 ### Checklist
 
@@ -147,4 +147,4 @@ You can then post it yourself or tell the agent to post it. Either way it is you
 - **Merging:** the approver merges (see [section 3](#3-pull-request-review)). Rebase merge when the history is clean (conventional, signed off, no fixup commits), otherwise squash. `nextcloud-developers` and admins can bypass the ruleset, `ionos-developers` can merge PRs without approval or passing checks. Use a bypass only for urgent fixes to a broken main or release, and get a review afterwards
 - **Required checks:** besides CI, `DCO`, `conventional-commits` (commit messages and PR title), `require-tests` where enabled (a reviewer sets `no-tests-needed` when tests don't apply) and, in the upstream-based repos, `licence`. When `licence` is red, its annotation names the file and the notice to add, for example the "Modified by Euro-Office contributors" block on changed upstream files
 - **Who triages and reviews:** community issues in DesktopEditors, DocumentServer and MobileEditors are triaged by one member of [@Euro-Office/triage](https://github.com/orgs/Euro-Office/teams/triage) each (picked by hand until an assignment workflow exists), who routes them to the owning area team with area labels or a team mention. Issues that need changes in several repositories stay where they were filed and get sub-issues in each repository. In other repositories the area team triages. Pull requests get one reviewer from the owning area team, assigned automatically where the repository's `CODEOWNERS` names the team. Teams and what they cover: [Euro-Office teams](https://github.com/orgs/Euro-Office/teams)
-- **Absence:** the 14 days don't apply while you are out of office. Set your GitHub status to busy so you are skipped. For an absence longer than 1.5 weeks, arrange a replacement for your community work
+- **Absence:** the 7 and 14 days don't apply while you are out of office. Set your GitHub status to busy so you are skipped. For an absence longer than 1.5 weeks, arrange a replacement for your community work
