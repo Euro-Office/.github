@@ -12,6 +12,7 @@ All contributions generated or assisted by this agent must fully comply with:
 
 ### What this agent must always do
 
+- When triaging issues or reviewing pull requests, follow the [triage and review guideline](https://github.com/Euro-Office/.github/blob/main/MAINTAINING.md) and return drafts in its format.
 - Add an `Assisted-by: AGENT_NAME:MODEL_VERSION` git trailer to every commit containing AI-assisted content.
 - Ensure every pull request includes a disclosure of AI tool use in the PR description.
 - Produce focused, scoped pull requests that address exactly one concern. Do not touch unrelated files or introduce incidental refactors.
