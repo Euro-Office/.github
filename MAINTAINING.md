@@ -25,6 +25,10 @@ Sections 1 to 4 apply to any repository. Section 5 lists the Euro-Office specifi
 
 Every new issue, enhancements included, is triaged within 7 days of being opened and ends up in one clear state: actionable (labelled, ready to pick up), waiting on the reporter, or closed with a reason.
 
+### Rhythm
+
+Take a quick look at new issues every day and do a full pass at least once a week. With an agent this is fast: skimming 10 new issues, picking out the important ones, labelling them and pinging the right people takes about 5 minutes, then you check the agent's proposals before anything is posted. Urgent issues (data loss, crash, security, a broken release) go to the team chat right away to decide whether someone picks them up now.
+
 ### Checklist
 
 Work through it in order and stop at the first outcome that applies.
