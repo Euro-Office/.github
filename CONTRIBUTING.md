@@ -41,9 +41,9 @@ Reviewers check these first. A PR that misses one stays in draft or gets sent ba
 * **Focused:** one change per PR, no unrelated edits or drive-by refactors. Split big changes into steps.
 * **Description:** the problem or cause in 1-2 sentences, what changed, how it was tested. Keep it to about one screen and up to date with the latest state.
 * **Proof it works:** say how you ran it. Frontend changes include before and after screenshots, or a short recording for interactions.
-* **Tests:** a regression test for every bug fix, a test for every feature. Untestable changes (CI config, docs) say why.
+* **Tests:** a regression test for every bug fix, a test for every feature. Untestable changes (CI config, docs) say why in the description, and a reviewer sets the `no-tests-needed` label so the `require-tests` check passes.
 * **CI green**, or each failure explained as unrelated.
-* **Hygiene:** conventional commit messages, every commit signed off, licence headers on new files, AI disclosure and `Assisted-by` trailers where AI helped.
+* **Hygiene:** conventional commit messages and PR title, every commit signed off, licence headers on new files, AI disclosure and `Assisted-by` trailers where AI helped.
 * **Ready for review** only when all of the above hold. Use draft PRs until then.
 
 The [pull request template](.github/pull_request_template.md) walks you through it.

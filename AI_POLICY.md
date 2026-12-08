@@ -56,7 +56,7 @@ For general security requirements applicable to all contributions, see the [Cont
 
 AI agents must not open issues, submit pull requests, post comments or reviews, or send security reports autonomously. Every contribution must be reviewed by a human. This includes agentic workflows where an AI browses the codebase, plans changes across multiple files, and generates commits. An agent may open an issue or pull request, post a comment, or submit a review (Comment, Request changes, or Approve) when a human contributor explicitly directs it to, after the contributor has reviewed the content. An Approve counts as a human approval only if the contributor reviewed the change themselves; the agent only submits it. The directing human takes full ownership of the change, exactly as if they had submitted it themselves.
 
-Maintainers use a small model to label new issues and pull requests automatically ([`scripts/ai-label.sh`](scripts/ai-label.sh)). Labels are metadata, not communication. Its triage replies are only drafts: a maintainer reviews and edits each one before posting it.
+Triagers may use a small model to suggest labels for issues and pull requests ([`scripts/ai-label.sh`](scripts/ai-label.sh)), nothing labels automatically. Labels are metadata, not communication. Its triage replies are only drafts: a maintainer reviews and edits each one before posting it.
 
 AI agents may add a `Signed-off-by` tag (e.g. `git commit -s`) only when the contributor explicitly tells them to: that instruction is the contributor's certification of the [Developer Certificate of Origin](https://developercertificate.org/). Euro-Office requires every commit to be signed off.
 
