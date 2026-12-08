@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Euro-Office contributors
+# SPDX-License-Identifier: MIT
+
+name: Test licence action
+
+on:
+  pull_request:
+    paths:
+      - actions/licence/**
+      - scripts/test-old-terms.sh
+      - .github/workflows/test-licence.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./scripts/test-old-terms.sh

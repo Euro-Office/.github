@@ -33,8 +33,9 @@ RELEASE_TEAM_ID=20148551 # release, holds eo-robot which tags via release/.githu
 # .github/workflows/NAME.yml has a NAME job, so repos opt in by getting the workflow synced.
 GENERAL_CHECKS="$DCO_APP_ID DCO
 $ACTIONS_APP_ID conventional-commits
-$ACTIONS_APP_ID require-tests"
-TEMPLATE_CHECKS="conventional-commits require-tests"
+$ACTIONS_APP_ID require-tests
+$ACTIONS_APP_ID licence"
+TEMPLATE_CHECKS="conventional-commits require-tests licence"
 
 # Required per repo, reported by GitHub Actions, one check name per line. Names must match exactly, including the
 # "..." GitHub appends when truncating long matrix job names. Never list jobs from workflows
@@ -173,10 +174,12 @@ for repo in "$@"; do
   stable_branches=$(gh api "repos/$repo/branches?per_page=100" --paginate \
     --jq '.[].name | select(test("^stable-[0-9]+\\.[0-9]+$"))')
   for branch in $stable_branches; do
-    if grep -q " conventional-commits\$" <<<"$stable_general" && ! has_job "$repo" conventional-commits "$branch"; then
-      echo "    warning: $branch has no conventional-commits workflow, not requiring it on stable-X.Y" >&2
-      stable_general=$(grep -v " conventional-commits\$" <<<"$stable_general")
-    fi
+    for check in conventional-commits licence; do
+      if grep -q " $check\$" <<<"$stable_general" && ! has_job "$repo" "$check" "$branch"; then
+        echo "    warning: $branch has no $check workflow, not requiring it on stable-X.Y" >&2
+        stable_general=$(grep -v " $check\$" <<<"$stable_general")
+      fi
+    done
   done
   checks=$(checks_json "$general" "$(repo_checks "$repo")")
   stable_checks=$(checks_json "$stable_general" "$(stable_repo_checks "$repo")")
