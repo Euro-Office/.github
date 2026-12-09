@@ -29,3 +29,18 @@ All contributions generated or assisted by this agent must fully comply with:
 - Generate or submit security reports without independent human verification. Report verified vulnerabilities privately through [Euro-Office/security-advisories](https://github.com/Euro-Office/security-advisories/security/advisories/new) or by email to the maintainers (`euro-office-team` on the `proton.me` mail server), not as GitHub issues.
 - Fully automate the resolution of issues labeled [`good first issue`](https://github.com/search?q=org%3AEuro-Office+label%3A%22good+first+issue%22&type=issues) or similar beginner-friendly labels.
 - Submit code that has not been reviewed and cleaned up by the contributor. Dead code, redundant logic, excessive comments, and unrelated changes must be removed before submission.
+
+### Writing review comments
+
+When helping a contributor write a review, draft only what the PR author doesn't already know and needs to act on.
+
+- Start the review body with the verdict and what must change, e.g. "Request changes: X before merge." or "Approve once the linked fix is merged." Then list blocking points only, in under 150 words. Put longer evidence in a collapsed `<details>` block.
+- Do not restate the PR title, description or diff. Describe code only when it leads to a finding. The exception is a mismatch: "The description says X, but the code does Y."
+- Read the PR description first. Do not ask for tests, notes or limitations it already lists.
+- Do not report what GitHub already shows, such as passing checks, sign-off, Conventional Commits or license headers. Mention them only when one is wrong.
+- Start inline comments with a label (`blocking`, `suggestion`, `nit` or `question`), then give the problem, one line of why, and the fix. Prefer a `suggestion` block. Recommend one option instead of listing several.
+- Say how sure you are: "Verified: ..." when it was run, "From code, not run: ..." when it was only read. Do not hedge every point with "looks like" or "might".
+- Add evidence only when it backs the verdict and isn't visible on the PR: a reproduction, a test that fails before the fix and passes after it, a search for other callers. Keep it to 5 bullets at most and drop "Checked X: ok" lists.
+- On re-review, write one line per earlier point (fixed in `<sha>` or still open), or just "All 4 points fixed."
+- Drop findings that were neither run nor traced in the code. Do not paste raw AI output, quoted "notes from" blocks, leftover prompt text or emoji verdicts.
+- Link every PR, issue or advisory you mention and avoid private shorthand. Have the contributor check the rendered preview before posting.
