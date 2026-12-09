@@ -101,10 +101,11 @@ checks_json() {
   } | jq -s .
 }
 
-# Usage: ruleset NAME INCLUDE_REF EXCLUDE_REFS_JSON CHECKS EXTRA_ALWAYS_BYPASS_TEAM_IDS
+# Usage: ruleset NAME INCLUDE_REF EXCLUDE_REFS_JSON CHECKS EXTRA_ALWAYS_BYPASS_TEAM_IDS DISMISS_STALE_REVIEWS
 ruleset() {
   jq -n --arg name "$1" --arg ref "$2" --argjson exclude "$3" --argjson checks "$4" \
-      --argjson always "$(jq -n "$ALWAYS_BYPASS_TEAM_IDS + $5")" --argjson pr "$PR_BYPASS_TEAM_IDS" '{
+      --argjson always "$(jq -n "$ALWAYS_BYPASS_TEAM_IDS + $5")" --argjson pr "$PR_BYPASS_TEAM_IDS" \
+      --argjson dismiss_stale_reviews "$6" '{
     name: $name,
     target: "branch",
     enforcement: "active",
@@ -119,7 +120,7 @@ ruleset() {
       { type: "deletion" },
       { type: "pull_request", parameters: {
           required_approving_review_count: 1,
-          dismiss_stale_reviews_on_push: false,
+          dismiss_stale_reviews_on_push: $dismiss_stale_reviews,
           require_code_owner_review: false,
           require_last_push_approval: false,
           required_review_thread_resolution: false
@@ -186,8 +187,12 @@ for repo in "$@"; do
 
   gh repo edit "$repo" --enable-auto-merge --allow-update-branch --delete-branch-on-merge --enable-discussions=false
 
-  ruleset "$RULESET_NAME" "~DEFAULT_BRANCH" "[]" "$checks" "[]" | upsert_ruleset "$repo" "$RULESET_NAME"
-  ruleset "$STABLE_RULESET_NAME" "refs/heads/stable-*" '["refs/heads/stable-*.*.*"]' "$stable_checks" "[$RELEASE_TEAM_ID]" |
+  # Weblate enables auto-merge after review. GitHub must invalidate that review when the diff changes.
+  dismiss_stale_reviews=false
+  [[ "$repo" == Euro-Office/web-apps ]] && dismiss_stale_reviews=true
+  ruleset "$RULESET_NAME" "~DEFAULT_BRANCH" "[]" "$checks" "[]" "$dismiss_stale_reviews" |
+    upsert_ruleset "$repo" "$RULESET_NAME"
+  ruleset "$STABLE_RULESET_NAME" "refs/heads/stable-*" '["refs/heads/stable-*.*.*"]' "$stable_checks" "[$RELEASE_TEAM_ID]" false |
     upsert_ruleset "$repo" "$STABLE_RULESET_NAME"
   branch=$(gh api "repos/$repo" --jq .default_branch)
   if gh api "repos/$repo/branches/$branch/protection" >/dev/null 2>&1; then
