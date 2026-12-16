@@ -67,6 +67,7 @@ php-lint (8.4)" ;;
     Euro-Office/release) echo "check" ;;
     Euro-Office/sdkjs) echo "build-test
 code-style
+lint
 unit-tests" ;;
     Euro-Office/server) echo "e2e" ;;
     Euro-Office/web-apps) echo "e2e
@@ -84,6 +85,9 @@ build (android, arm64-v8a)
 build (android, x86_64)
 build-wasm
 build-wasm-summary" ;;
+    Euro-Office/sdkjs) echo "build-test
+code-style
+unit-tests" ;;
     *) repo_checks "$1" ;;
   esac
 }
