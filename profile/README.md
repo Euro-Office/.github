@@ -55,7 +55,6 @@ Current contributors and supporters include:
 * Office.EU
 * Open-Xchange
 * OpenProject
-* Proton
 * Soverin
 * Tuta
 * XWiki
@@ -146,11 +145,11 @@ If you are new to open source, these resources are useful:
 ## FAQ
 * What is Euro-Office?
     * An online office component for real-time collaborative editing of Office documents like DOCX, PPTX, XLSX as well as the ODF file formats ODS, ODT and ODP.
-    * It can be embedded in digital workplace or online productivity solutions like Proton, XWiki, OpenProject, Nextcloud Hub and others to edit documents.
-* How does Euro-Office compare to IONOS Workspace, office.eu, the Proton productivity suite, Nextcloud Hub or XWiki:
-    * Euro-Office is more of an integration component. It merely handles document editing itself. Storage, as well as navigation, permissions and sharing logic has to be offered by a platform it is integrated in, like Proton Docs, Nextcloud Hub or OpenProject.
+    * It can be embedded in digital workplace or online productivity solutions like XWiki, OpenProject, Nextcloud Hub and others to edit documents.
+* How does Euro-Office compare to IONOS Workspace, office.eu, Nextcloud Hub or XWiki:
+    * Euro-Office is a code name for the code we work on here. It is an integration component, not a stand-alone product, which merely handles document editing itself. Storage, as well as navigation, permissions and sharing logic has to be offered by a platform it is integrated in, like Nextcloud Office or OpenProject.
 * Who started Euro-Office?
-    * Euro-Office is an initiative of a group of European companies who saw a need for a real open, sovereign online office suite that works well with the proprietary file formats of Microsoft. Initial contributors and supporters include IONOS, Nextcloud, Eurostack, XWiki, OpenProject, Soverin, Abilian, BTactic and others.
+    * Euro-Office is an initiative of a group of European companies who saw a need for a real open, sovereign online office suite that works well with the proprietary file formats of Microsoft. Initial contributors and supporters include IONOS, Nextcloud, Eurostack, XWiki, OpenProject, Abilian, BTactic and others.
 * Why was a new office suite needed
 	* We saw a need for a more modern suite with a great MS compatibility and excellent desktop and mobile applications.
 * Why did you not work with libreoffice and collabora online?
@@ -159,3 +158,7 @@ If you are new to open source, these resources are useful:
 	* Not at the moment, but in the future some of the contributing companies might offer support subscriptions
 * Is Euro-Office just for Europeans? Isn't open source without borders?
     * Open Source is an international movement, and we are definitely open to contributions by anyone, anywhere! All code will be judged on its merits, not on its origin, and receive equal review. And, of course, anyone is welcome to use Euro-Office in line with the license of each repository, see its `LICENSE` file!
+* Can I name my project Euro-Office (something), or say "we ship Euro-Office"?
+    * Euro-Office is "just the code", not a product or thing in itself. To avoid confusion about that and the origins/relations with other projects, we don't want others to use it like it IS an office suite you can just run or integrate. This also keeps us from getting all complaints about any use of our code base! So no, you should use your own name, and not put Euro-Office in a name, a website domain, or similar. 
+	* For example, if you use Nextcloud Office in Nextcloud - yes, it is built on code from the Euro-Office project, but it is Nextcloud Office. Nextcloud maintains it and ensures it works well, the Euro-Office project does not. If you have issues with Nextcloud Office, report them to Nextcloud, not here. The same goes for other products using our code: anything outside of this GitHub repo was not created by us and thus should not be considered "Euro-Office".
+	* Of course we appreciate credit where it is due, but keep this to a minimal mention in an about dialog.
