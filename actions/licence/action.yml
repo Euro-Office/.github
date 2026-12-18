@@ -28,7 +28,8 @@
 # fetch-depth: 0) and uploads them as the artifact "licence-records". The
 # build jobs put them over the committed MODIFICATIONS.txt, which is only a
 # short note pointing to the git history, so the packages ship the full
-# records.
+# records. A failed record (record.sh) is an error on tags and a warning
+# elsewhere, where the callers' continue-on-error ships the note instead.
 #
 # SPDX-FileCopyrightText: 2026 Euro-Office contributors
 # SPDX-License-Identifier: MIT
@@ -65,6 +66,7 @@ runs:
         REPO: ${{ github.event.repository.name }}
         BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         SUBMODULES: ${{ inputs.submodules }}
+        REF_TYPE: ${{ github.ref_type }}
       run: |
         set -euo pipefail
         ws=$GITHUB_WORKSPACE
@@ -110,24 +112,8 @@ runs:
             exit "$status"
             ;;
           record)
-            [[ -n "$SUBMODULES" ]] || { echo "::error::Set submodules for the record mode."; exit 2; }
-            for s in $SUBMODULES; do
-              if [[ "$s" == . ]]; then
-                name=$REPO dir=$ws
-              else
-                name=$s dir=$ws/$s
-                # A full clone: the record reads the whole history and the upstream/* tags.
-                git -C "$ws" submodule update --init -- "$s"
-              fi
-              [[ "$(git -C "$dir" rev-parse --is-shallow-repository)" == false ]] ||
-                { echo "::error::$s is a shallow clone: check out with fetch-depth: 0 and without submodules."; exit 2; }
-              [[ -f "configs/$name.conf" ]] || { echo "::error::No record config configs/$name.conf."; exit 2; }
-              python3 -m modrecord --repo "$dir" --config "configs/$name.conf" --ref HEAD -o "$dir/MODIFICATIONS.txt"
-              # A build must ship the full record, never the committed note.
-              ! grep -q '^git history: ' "$dir/MODIFICATIONS.txt" ||
-                { echo "::error::$name: MODIFICATIONS.txt is still the note, not the full record."; exit 1; }
-              echo "$name: record written for $(git -C "$dir" rev-parse HEAD)"
-            done
+            # shellcheck disable=SC2086 # one submodule per word
+            exec bash "${GITHUB_ACTION_PATH:?}/record.sh" "$ws" "$REPO" $SUBMODULES
             ;;
           *)
             echo "::error::Unknown mode $MODE (gate or record)."

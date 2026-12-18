@@ -8,6 +8,7 @@ on:
     paths:
       - actions/licence/**
       - scripts/test-old-terms.sh
+      - scripts/test-record.sh
       - .github/workflows/test-licence.yml
 
 permissions:
@@ -21,3 +22,4 @@ jobs:
         with:
           persist-credentials: false
       - run: ./scripts/test-old-terms.sh
+      - run: ./scripts/test-record.sh
