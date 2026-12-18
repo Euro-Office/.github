@@ -60,6 +60,10 @@ Maintainers use a small model to label new issues and pull requests automaticall
 
 AI agents may add a `Signed-off-by` tag (e.g. `git commit -s`) only when the contributor explicitly tells them to: that instruction is the contributor's certification of the [Developer Certificate of Origin](https://developercertificate.org/). Euro-Office requires every commit to be signed off.
 
+### Agent Reviews
+
+An AI review may replace the maintainer approval only for the low-risk changes listed in [Reviews and merging](CONTRIBUTING.md#reviews-and-merging). It never counts as a human approval. Agents must not merge pull requests: the human who merges is responsible for the change.
+
 ### Licensing and Copyright Compliance
 
 Each repository's license is in its `LICENSE` file. Most are [AGPL-3.0-only](https://www.gnu.org/licenses/agpl-3.0.en.html), and some of those add ONLYOFFICE's additional terms under Section 7; a few are Apache-2.0 or LGPL-3.0. Contributors must ensure AI-generated code contains no material from sources incompatible with the license of the repository they contribute to, or with the license of any third-party component they are contributing to.

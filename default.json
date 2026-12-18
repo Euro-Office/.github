@@ -5,8 +5,8 @@
   "platformAutomerge": true,
   "packageRules": [
     {
-      "description": "Auto-merge everything except major updates once checks pass and the release is 3 days old",
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest", "lockFileMaintenance"],
+      "description": "Auto-merge everything except major updates and lock file maintenance (no release age to wait for) once checks pass and the release is 3 days old",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "automerge": true,
       "minimumReleaseAge": "3 days"
     },
@@ -20,6 +20,11 @@
       "description": "webpack and its CLI and minifier plugin share peer ranges, so update them together",
       "groupName": "webpack",
       "matchPackageNames": ["webpack", "webpack-cli", "terser-webpack-plugin"]
+    },
+    {
+      "description": "Label major updates so renovate-approve-merge does not approve them",
+      "matchUpdateTypes": ["major"],
+      "addLabels": ["major-update"]
     }
   ],
   "customManagers": [
