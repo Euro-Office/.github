@@ -1,0 +1,6 @@
+{
+    "name": "Stamp licence notices",
+    "description": "Add the ONLYOFFICE licence notices to a pull request with /stamp, and to the default branch through a pull request.",
+    "iconName": "octicon law",
+    "filePatterns": [".*"]
+}

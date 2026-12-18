@@ -29,6 +29,8 @@ Euro-Office is based on ONLYOFFICE, so many files carry upstream copyright heade
   SPDX-License-Identifier: <the repository's license identifier>
   ```
 
+* **Modified upstream files:** get our notice (`SPDX-FileCopyrightText: Euro-Office contributors` and "Modified by Euro-Office contributors, see MODIFICATIONS.txt") below the upstream header. In the component repositories that run the "Licence notices" check, if it fails, comment `/stamp` on your pull request and a bot adds the missing notices (`/stamp amend` folds them into your last commit, `/stamp fixup` adds a fixup commit to squash with `git rebase --autosquash`). On a fork, tick "Allow edits by maintainers" first.
+
 ## AI-assisted contributions
 
 Euro-Office allows contributions made with the help of AI tools. You are the author of everything you submit - AI assistance does not change that responsibility.

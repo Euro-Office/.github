@@ -1,0 +1,178 @@
+# This workflow is provided via the organization template repository
+#
+# https://github.com/Euro-Office/.github
+# https://docs.github.com/en/actions/learn-github-actions/sharing-workflows-with-your-organization
+#
+# Writes the ONLYOFFICE licence notices the "Licence notices" check asks for
+# (modrecord.headers --stamp of licence-modification-tooling):
+# - a comment "/stamp" on an open pull request, by its author or a maintainer,
+#   commits them to the pull request branch; "/stamp fixup" commits a fixup
+#   of the last commit and "/stamp amend" amends it. Forks need "Allow edits by
+#   maintainers", branches with protection rules are refused.
+# - every night (or by hand) it opens, updates or closes a pull request with
+#   what is still missing on the default branch.
+# Only the pinned tooling runs, never code from the pull request. Only for the
+# component repositories listed in the tooling's relicence.conf.
+# Details:
+# https://github.com/Euro-Office/.github/blob/main/actions/licence/action.yml
+#
+# SPDX-FileCopyrightText: 2026 Euro-Office contributors
+# SPDX-License-Identifier: MIT
+
+name: Stamp licence notices
+
+on:
+  issue_comment: # zizmor: ignore[dangerous-triggers] runs only the pinned licence tooling, never code from the pull request
+    types: [created]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stamp:
+    if: >-
+      github.event_name != 'issue_comment' || (
+        github.event.issue.pull_request && github.event.issue.state == 'open'
+        && (github.event.comment.body == '/stamp' || startsWith(github.event.comment.body, '/stamp '))
+        && (github.event.comment.user.login == github.event.issue.user.login
+          || contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)))
+    # At job level: every comment starts a run, and a queued /stamp must not be cancelled by one
+    concurrency:
+      group: stamp-${{ github.event.issue.number || github.ref }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      # github.token cannot push to forks or protected branches, and its pushes
+      # do not start the checks on the new commit
+      - name: Require the robot token
+        env:
+          HAS_ROBOT_TOKEN: ${{ secrets.EO_ROBOT_GITHUB_TOKEN != '' }}
+        run: |
+          if [ "$HAS_ROBOT_TOKEN" != "true" ]; then
+            echo "::error::EO_ROBOT_GITHUB_TOKEN is required to push the notices."
+            exit 1
+          fi
+
+      - name: Read the command
+        id: command
+        if: github.event_name == 'issue_comment'
+        env:
+          BODY: ${{ github.event.comment.body }}
+          PR: ${{ github.event.issue.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          read -r _ option _ <<<"$BODY" || true
+          case "${option:=commit}" in
+            commit|fixup|amend) ;;
+            *) echo "error=Unknown option, use \`/stamp\`, \`/stamp fixup\` or \`/stamp amend\`." >>"$GITHUB_OUTPUT"; exit 1 ;;
+          esac
+          echo "option=$option" >>"$GITHUB_OUTPUT"
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
+          repo=$(jq -r .head.repo.full_name <<<"$pr")
+          ref=$(jq -r .head.ref <<<"$pr")
+          printf 'repo=%s\nref=%s\n' "$repo" "$ref" >>"$GITHUB_OUTPUT"
+          if [ "$repo" != "$GITHUB_REPOSITORY" ]; then
+            if [ "$(jq -r .maintainer_can_modify <<<"$pr")" != true ]; then
+              echo "error=The branch is on a fork without \"Allow edits by maintainers\", so I can't push to it. Please tick it in the pull request sidebar and comment \`/stamp\` again." >>"$GITHUB_OUTPUT"
+              exit 1
+            fi
+          # The robot may bypass branch rules (stable-*), so it only pushes to unprotected branches
+          elif [ "$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/$ref" --jq length)" != 0 ]; then
+            echo "error=The branch has protection rules, so I won't push to it. Please add the notices by hand." >>"$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The base repository has the upstream/* tags the tooling reads
+          ref: ${{ github.event_name == 'issue_comment' && format('refs/pull/{0}/head', github.event.issue.number) || github.ref }}
+          fetch-depth: 0
+          # Only the publishing steps get the robot token
+          persist-credentials: false
+
+      - id: stamp
+        uses: Euro-Office/.github/actions/licence@main # zizmor: ignore[unpinned-uses] organization action, pins the tooling itself
+        with:
+          mode: stamp
+
+      - name: Commit
+        id: commit
+        env:
+          OPTION: ${{ steps.command.outputs.option || 'commit' }}
+        run: |
+          set -euo pipefail
+          rm -rf .licence-tooling
+          git config user.name "eo-robot"
+          git config user.email "237972089+eo-robot@users.noreply.github.com"
+          git add -u
+          [ ! -f MODIFICATIONS.txt ] || git add MODIFICATIONS.txt
+          if git diff --cached --quiet; then
+            echo "stamped=0" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "stamped=$(git diff --cached --name-only -- . ':!MODIFICATIONS.txt' | wc -l | tr -d ' ')" >>"$GITHUB_OUTPUT"
+          echo "head=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+          case "$OPTION" in
+            fixup) git commit -s --fixup=HEAD ;;
+            amend) git commit -s --amend --no-edit ;;
+            *) git commit -s -m "chore(licence): add the licence notices" ;;
+          esac
+
+      - name: Push to the pull request
+        if: github.event_name == 'issue_comment' && steps.commit.outputs.stamped != '0'
+        env:
+          TOKEN: ${{ secrets.EO_ROBOT_GITHUB_TOKEN }}
+          REPO: ${{ steps.command.outputs.repo }}
+          REF: ${{ steps.command.outputs.ref }}
+          OPTION: ${{ steps.command.outputs.option }}
+          HEAD_BEFORE: ${{ steps.commit.outputs.head }}
+        run: |
+          set -euo pipefail
+          lease=()
+          # Only replace the commit we amended, never one pushed meanwhile
+          [ "$OPTION" != amend ] || lease=(--force-with-lease="refs/heads/$REF:$HEAD_BEFORE")
+          git push "${lease[@]}" "https://x-access-token:${TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${REF}"
+
+      # The default branch only takes pull requests: open, update or (nothing left) close one
+      - name: Open a pull request
+        if: github.event_name != 'issue_comment'
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ secrets.EO_ROBOT_GITHUB_TOKEN }}
+          branch: licence/stamp-${{ github.ref_name }}
+          base: ${{ github.ref_name }}
+          delete-branch: true
+          author: eo-robot <237972089+eo-robot@users.noreply.github.com>
+          committer: eo-robot <237972089+eo-robot@users.noreply.github.com>
+          signoff: true
+          commit-message: "chore(licence): add the licence notices"
+          title: "chore(licence): add the licence notices"
+          body: Written by the "Stamp licence notices" workflow for files on `${{ github.ref_name }}` that miss the notices the "Licence notices" check asks for.
+
+      - name: Report on the pull request
+        if: always() && github.event_name == 'issue_comment'
+        env:
+          GH_TOKEN: ${{ secrets.EO_ROBOT_GITHUB_TOKEN }}
+          PR: ${{ github.event.issue.number }}
+          ERROR: ${{ steps.command.outputs.error }}
+          STAMPED: ${{ steps.commit.outputs.stamped }}
+          PARTIAL: ${{ steps.stamp.outputs.partial }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          JOB: ${{ job.status }}
+        run: |
+          person="Some files need a person, see the Licence notices check."
+          if [ -n "$ERROR" ]; then msg=$ERROR
+          elif [ "$JOB" != success ]; then msg="Stamping failed, see the [run]($RUN)."
+          elif [ "$STAMPED" = 0 ] && [ "$PARTIAL" = 1 ]; then msg="Nothing I can stamp. $person"
+          elif [ "$STAMPED" = 0 ]; then msg="Nothing to stamp, all notices are in place."
+          elif [ "$PARTIAL" = 1 ]; then msg="Added the licence notices (files: $STAMPED). $person"
+          else msg="Added the licence notices (files: $STAMPED)."
+          fi
+          gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body "$msg"
