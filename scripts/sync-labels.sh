@@ -52,6 +52,7 @@ LABELS=(
   "nc-report|0082c9|Nextcloud testing reports"
   "internal-report|003d8f|Internal testing reports"
   "needs info|aaaaaa|"
+  "no-tests-needed|ededed|Change needs no tests, reason in the PR description"
   "organizational|aaaaaa|"
   "overview|000815|"
   "packages|1376bd|"
